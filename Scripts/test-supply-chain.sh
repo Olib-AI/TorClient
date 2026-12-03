@@ -14,7 +14,7 @@ PACKAGE_DIR="$(dirname "$SCRIPT_DIR")"
 CACHE="${TORCLIENT_BUILD_DIR:-${PACKAGE_DIR}/.build-tor}"
 REAL_SC="${SCRIPT_DIR}/supply-chain"
 
-TARBALLS="zlib-1.4.tar.gz openssl-4.1.0.tar.gz libevent-2.1.13-stable.tar.gz tor-0.4.9.17.tar.gz"
+TARBALLS="zlib-1.4.tar.gz openssl-4.1.1.tar.gz libevent-2.1.13-stable.tar.gz tor-0.4.9.18.tar.gz"
 for t in $TARBALLS; do
     [ -f "$CACHE/$t" ] || { echo "missing $CACHE/$t; run Scripts/build-xcframework.sh --sources-only first"; exit 2; }
 done
@@ -60,11 +60,11 @@ else
     fail "tampered cached tarball was modified or removed"
 fi
 
-fresh_file openssl-4.1.0.tar.gz
-cp "$WORK/files/openssl-4.1.0.tar.gz" "$WORK/files/openssl-4.1.1.tar.gz"
-expect_reject "tarball that is not pinned is rejected" lib sc_verify "$WORK/files/openssl-4.1.1.tar.gz"
+fresh_file openssl-4.1.1.tar.gz
+cp "$WORK/files/openssl-4.1.1.tar.gz" "$WORK/files/openssl-0.0.0.tar.gz"
+expect_reject "tarball that is not pinned is rejected" lib sc_verify "$WORK/files/openssl-0.0.0.tar.gz"
 expect_reject "download of a tarball that is not pinned is refused" \
-    lib sc_fetch "https://invalid.example/openssl-4.1.1.tar.gz" "$WORK/files/new/openssl-4.1.1.tar.gz"
+    lib sc_fetch "https://invalid.example/openssl-0.0.0.tar.gz" "$WORK/files/new/openssl-0.0.0.tar.gz"
 
 fresh_sc
 sed -i '' -E 's/^(libevent-2\.1\.13-stable\.tar\.gz[[:space:]]+)f/\10/' "$WORK/sc/sources.lock"
@@ -92,29 +92,29 @@ expect_reject "valid signature from a key that is not pinned for this file is re
 # A first hex digit that differs from the pinned Tor hash. Derived, because a
 # fixed `s/^1/2/` changes nothing once a new release's hash starts with another
 # digit: the case then hands the checks a pristine file and fails as "ACCEPTED".
-TOR_OTHER_DIGIT="$(awk '$1 == "tor-0.4.9.17.tar.gz" { print (substr($2, 1, 1) == "0") ? "1" : "0" }' "$REAL_SC/sources.lock")"
+TOR_OTHER_DIGIT="$(awk '$1 == "tor-0.4.9.18.tar.gz" { print (substr($2, 1, 1) == "0") ? "1" : "0" }' "$REAL_SC/sources.lock")"
 
 fresh_sc
-sed -i '' -E "s/^./$TOR_OTHER_DIGIT/" "$WORK/sc/signatures/tor-0.4.9.17.tar.gz.sha256sum"
-fresh_file tor-0.4.9.17.tar.gz
+sed -i '' -E "s/^./$TOR_OTHER_DIGIT/" "$WORK/sc/signatures/tor-0.4.9.18.tar.gz.sha256sum"
+fresh_file tor-0.4.9.18.tar.gz
 expect_reject "Tor .sha256sum altered (hash no longer matches pin or signature) is rejected" \
-    lib sc_verify "$WORK/files/tor-0.4.9.17.tar.gz"
+    lib sc_verify "$WORK/files/tor-0.4.9.18.tar.gz"
 
 fresh_sc
-sed -i '' -E "s/^(tor-0\.4\.9\.17\.tar\.gz[[:space:]]+)./\1$TOR_OTHER_DIGIT/" "$WORK/sc/sources.lock"
-TORSHA_FAKE="$(awk '$1 == "tor-0.4.9.17.tar.gz" { print $2 }' "$WORK/sc/sources.lock")"
-printf '%s  tor-0.4.9.17.tar.gz\n' "$TORSHA_FAKE" > "$WORK/sc/signatures/tor-0.4.9.17.tar.gz.sha256sum"
+sed -i '' -E "s/^(tor-0\.4\.9\.18\.tar\.gz[[:space:]]+)./\1$TOR_OTHER_DIGIT/" "$WORK/sc/sources.lock"
+TORSHA_FAKE="$(awk '$1 == "tor-0.4.9.18.tar.gz" { print $2 }' "$WORK/sc/sources.lock")"
+printf '%s  tor-0.4.9.18.tar.gz\n' "$TORSHA_FAKE" > "$WORK/sc/signatures/tor-0.4.9.18.tar.gz.sha256sum"
 # Tarball rewritten to match the forged pin: hash check is bypassed by
 # construction, so only the signature over the .sha256sum stands in the way.
 expect_reject "forged pin + forged .sha256sum without a matching signature is rejected" \
-    lib sc_verify_signature "$WORK/files/tor-0.4.9.17.tar.gz"
+    lib sc_verify_signature "$WORK/files/tor-0.4.9.18.tar.gz"
 
 echo "== signature made after the signing key expired"
-# Real case: David Goulet signed 0.4.9.17 after our pinned copy of his key
+# Real case: David Goulet signed 0.4.9.18 after our pinned copy of his key
 # expired, and Alexander Faeroy signed it inside his key's life.
 AHF_FPR=1C1BC007A9F607AA8152C040BEA7B180B1491921
 DGOULET_FPR=B74417EDDF22AC9F9E90F49142E86A2A11F48D36
-TOR_TGZ=tor-0.4.9.17.tar.gz
+TOR_TGZ=tor-0.4.9.18.tar.gz
 trust_only() {  # <fingerprint>: pin $TOR_TGZ to this signer alone
     fresh_sc
     awk -v f="$TOR_TGZ" -v k="$1" '$1 == f { $5 = k } { print }' "$REAL_SC/sources.lock" > "$WORK/sc/sources.lock"
@@ -226,16 +226,16 @@ for t in $TARBALLS; do cp -c "$CACHE/$t" "$E2E/$t" 2>/dev/null || cp "$CACHE/$t"
 expect_ok "build accepts the pristine pinned tarballs" \
     env TORCLIENT_BUILD_DIR="$E2E" "$SCRIPT_DIR/build-xcframework.sh" --sources-only
 
-printf 'x' >> "$E2E/openssl-4.1.0.tar.gz"
+printf 'x' >> "$E2E/openssl-4.1.1.tar.gz"
 expect_reject "build ABORTS on a tampered cached openssl tarball" \
     env TORCLIENT_BUILD_DIR="$E2E" "$SCRIPT_DIR/build-xcframework.sh" --sources-only
-if grep -q 'SHA-256 mismatch for openssl-4.1.0.tar.gz' "$WORK/out" \
+if grep -q 'SHA-256 mismatch for openssl-4.1.1.tar.gz' "$WORK/out" \
    && ! grep -q 'All sources verified' "$WORK/out"; then
     pass "abort names the tampered file and no later step ran"
 else
     fail "abort message missing or build continued"; sed 's/^/      /' "$WORK/out"
 fi
-if [ ! -d "$E2E/openssl-4.1.0" ] && [ ! -d "$E2E/output" ]; then
+if [ ! -d "$E2E/openssl-4.1.1" ] && [ ! -d "$E2E/output" ]; then
     pass "nothing was extracted or built from the tampered tarball"
 else
     fail "build directory shows extraction/build after tamper"

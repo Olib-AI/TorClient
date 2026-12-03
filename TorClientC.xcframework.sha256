@@ -1,8 +1,8 @@
-# TorClientC.xcframework - Tor 0.4.9.17, OpenSSL 4.1.0, libevent 2.1.13-stable, zlib 1.4
+# TorClientC.xcframework - Tor 0.4.9.18, OpenSSL 4.1.1, libevent 2.1.13-stable, zlib 1.4
 # toolchain: Apple clang version 21.0.0 (clang-2100.4.1.1), iphoneos SDK 24B8118
-# tor patch set: 6c2fe60019605f01a3656650f05794de077a041a61e448321dd6df4956be1b32
+# tor patch set: ccbda41bae2c2c4d5d9c612f0b542b74bdc465f38047f10d3610023f27f989fe
 # Check: (cd TorClientC.xcframework && grep -v '^#' ../TorClientC.xcframework.sha256 | shasum -a 256 -c)
-e3c77a14f08524c68bb781226f9c737737794b58c261fc69f6e3ff91bdc22ba6  Info.plist
+0c2e52702719cb22c2a678c7808d5f2b752bc0970e103500b6118863f528eecb  Info.plist
 23a401ad32cfca6653e1529bb392c99f9eae5471d1d8126798b6a876da6f7c3c  ios-arm64_arm64e/Headers/evdns.h
 6b6109226e90afb12183e08529b4e7feceb84b29643eb20519eb32411a3344e7  ios-arm64_arm64e/Headers/event.h
 ca0e01cd9996615a5a1f755e23371941703be4fb4439b25f8408184a06b08e4f  ios-arm64_arm64e/Headers/event2/buffer.h
@@ -117,13 +117,13 @@ cf9e793b495fac339029113ed42e19bcb7b5fe40579baf8b7402206d756f0099  ios-arm64_arm6
 740c2361d9b0ab5330ae0054e368f573416c401cb3855b72323967b29232421f  ios-arm64_arm64e/Headers/openssl/mdc2.h
 58ecec9d4d95ab5172290a4c5725b7b6940149ecdbff5a33b93cc67ede1b25f7  ios-arm64_arm64e/Headers/openssl/ml_kem.h
 8ea97ace0601cdce6a12d0e1e92aefec062c299d0fcb5ff6477e3d752a9b9763  ios-arm64_arm64e/Headers/openssl/modes.h
-16cdb5d7ac50005d2aff4e3a3f8fb75547e210234be45e98f212fb58c2cd36ce  ios-arm64_arm64e/Headers/openssl/obj_mac.h
+ce74b24f283ea9989d2de575387d0a6379efa576d2431798a18605e6be58528f  ios-arm64_arm64e/Headers/openssl/obj_mac.h
 b6227db488aa39ed20a29e67d48fe8fefb2f649a1afcc3149cba22ac26510057  ios-arm64_arm64e/Headers/openssl/objects.h
 783680d0c7eeac9b8e604e1a4c29bdab99a24b9ce28e10febfea9d3377ea55f0  ios-arm64_arm64e/Headers/openssl/objectserr.h
 f09d1360862fddf9b1b3246d6f399368ad3cabc620b4875dba063795f1e21906  ios-arm64_arm64e/Headers/openssl/ocsp.h
 9d84b266f8efe5a3f14b7b0e89919399284c4aa583311dad5bd3f09784b209b3  ios-arm64_arm64e/Headers/openssl/ocsperr.h
 7f4b522c049d0bd0d651e6f6ebe71d6df0c37231a94e32524da3f4642ebda3be  ios-arm64_arm64e/Headers/openssl/opensslconf.h
-a7c8dcc8d17f93e6b1b0d70fbe8bcfe65f7a5fcaa88c44932680bea59dd7ed96  ios-arm64_arm64e/Headers/openssl/opensslv.h
+46ce9f425ea8827d220b74af0c5f9d055a490482bf4bed769a7bdb20afd75aa1  ios-arm64_arm64e/Headers/openssl/opensslv.h
 0e132929e3c157ef9fc96b42966ab944d3e1b3d4f95f34e695f909b3bbf7e5eb  ios-arm64_arm64e/Headers/openssl/ossl_typ.h
 f078c5549e172b49da9993ef68c7b7fedafd66b05255c9bf8a37154f0a40bdb7  ios-arm64_arm64e/Headers/openssl/param_build.h
 43b3c9bdc46a04244808f9741beb8a429e9fabcb4bce40fcaf3c4261e2e7dbb1  ios-arm64_arm64e/Headers/openssl/params.h
@@ -179,7 +179,7 @@ f1b479a6eef6105578cebb29496e64ee6e6e5a9c56c9cf7a069b761c3f149bf4  ios-arm64_arm6
 2bfeecae7d784bdcfa211d7288553afdfe85b6127355e60f5f9581c764500740  ios-arm64_arm64e/Headers/openssl/x509v3.h
 4d486f9cacf8fe4f190b797f6c81d3cf62fcf73d0ced29a594ff1438462055fb  ios-arm64_arm64e/Headers/openssl/x509v3err.h
 c346e767d3e6dbad44d1802579e7e4a8cf1b1ff8595152ebd4679b05d2de6df3  ios-arm64_arm64e/Headers/tor_api.h
-b59cf41b0ea0f2a22e4f948a1a0f452cc99d48bb94ec0641175016b485e412cd  ios-arm64_arm64e/libTorClient.a
+a9dd61fd75a0345f671730feaa7aa072d1955b1bee491b1d47a7b7ea2e8376e0  ios-arm64_arm64e/libTorClient.a
 23a401ad32cfca6653e1529bb392c99f9eae5471d1d8126798b6a876da6f7c3c  ios-arm64_x86_64-simulator/Headers/evdns.h
 6b6109226e90afb12183e08529b4e7feceb84b29643eb20519eb32411a3344e7  ios-arm64_x86_64-simulator/Headers/event.h
 ca0e01cd9996615a5a1f755e23371941703be4fb4439b25f8408184a06b08e4f  ios-arm64_x86_64-simulator/Headers/event2/buffer.h
@@ -294,13 +294,13 @@ cf9e793b495fac339029113ed42e19bcb7b5fe40579baf8b7402206d756f0099  ios-arm64_x86_
 740c2361d9b0ab5330ae0054e368f573416c401cb3855b72323967b29232421f  ios-arm64_x86_64-simulator/Headers/openssl/mdc2.h
 58ecec9d4d95ab5172290a4c5725b7b6940149ecdbff5a33b93cc67ede1b25f7  ios-arm64_x86_64-simulator/Headers/openssl/ml_kem.h
 8ea97ace0601cdce6a12d0e1e92aefec062c299d0fcb5ff6477e3d752a9b9763  ios-arm64_x86_64-simulator/Headers/openssl/modes.h
-16cdb5d7ac50005d2aff4e3a3f8fb75547e210234be45e98f212fb58c2cd36ce  ios-arm64_x86_64-simulator/Headers/openssl/obj_mac.h
+ce74b24f283ea9989d2de575387d0a6379efa576d2431798a18605e6be58528f  ios-arm64_x86_64-simulator/Headers/openssl/obj_mac.h
 b6227db488aa39ed20a29e67d48fe8fefb2f649a1afcc3149cba22ac26510057  ios-arm64_x86_64-simulator/Headers/openssl/objects.h
 783680d0c7eeac9b8e604e1a4c29bdab99a24b9ce28e10febfea9d3377ea55f0  ios-arm64_x86_64-simulator/Headers/openssl/objectserr.h
 f09d1360862fddf9b1b3246d6f399368ad3cabc620b4875dba063795f1e21906  ios-arm64_x86_64-simulator/Headers/openssl/ocsp.h
 9d84b266f8efe5a3f14b7b0e89919399284c4aa583311dad5bd3f09784b209b3  ios-arm64_x86_64-simulator/Headers/openssl/ocsperr.h
 7f4b522c049d0bd0d651e6f6ebe71d6df0c37231a94e32524da3f4642ebda3be  ios-arm64_x86_64-simulator/Headers/openssl/opensslconf.h
-a7c8dcc8d17f93e6b1b0d70fbe8bcfe65f7a5fcaa88c44932680bea59dd7ed96  ios-arm64_x86_64-simulator/Headers/openssl/opensslv.h
+46ce9f425ea8827d220b74af0c5f9d055a490482bf4bed769a7bdb20afd75aa1  ios-arm64_x86_64-simulator/Headers/openssl/opensslv.h
 0e132929e3c157ef9fc96b42966ab944d3e1b3d4f95f34e695f909b3bbf7e5eb  ios-arm64_x86_64-simulator/Headers/openssl/ossl_typ.h
 f078c5549e172b49da9993ef68c7b7fedafd66b05255c9bf8a37154f0a40bdb7  ios-arm64_x86_64-simulator/Headers/openssl/param_build.h
 43b3c9bdc46a04244808f9741beb8a429e9fabcb4bce40fcaf3c4261e2e7dbb1  ios-arm64_x86_64-simulator/Headers/openssl/params.h
@@ -356,4 +356,4 @@ f1b479a6eef6105578cebb29496e64ee6e6e5a9c56c9cf7a069b761c3f149bf4  ios-arm64_x86_
 2bfeecae7d784bdcfa211d7288553afdfe85b6127355e60f5f9581c764500740  ios-arm64_x86_64-simulator/Headers/openssl/x509v3.h
 4d486f9cacf8fe4f190b797f6c81d3cf62fcf73d0ced29a594ff1438462055fb  ios-arm64_x86_64-simulator/Headers/openssl/x509v3err.h
 c346e767d3e6dbad44d1802579e7e4a8cf1b1ff8595152ebd4679b05d2de6df3  ios-arm64_x86_64-simulator/Headers/tor_api.h
-ede71d62cb10cc1c5ff9b85da809ab15d75bb9ae89c8221e6ba4d8d54b95b9f2  ios-arm64_x86_64-simulator/libTorClient.a
+5d988594575dcc4a2d0af9bd0b9839872077529317804ae1b2cadf09136ecb2a  ios-arm64_x86_64-simulator/libTorClient.a
