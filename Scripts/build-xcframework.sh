@@ -518,6 +518,7 @@ build_tor() {
 
     # Rebuilt whenever the patch set or any dependency build changes.
     local stamp; stamp="$(build_stamp tor "$TOR_VERSION" "$arch" "$sdk_type" "$fingerprint" \
+        "no-branch-protection" \
         "$(cat "$openssl_dir/.stamp" "$libevent_dir/.stamp" "$zlib_dir/.stamp")")"
     local logfile="${LOG_DIR}/tor-${subdir}.log"
 
@@ -541,6 +542,14 @@ build_tor() {
     cd "tor-${TOR_VERSION}"
     apply_tor_patches
 
+    # tor_cv_cflags__mbranch_protection_standard=no: Tor's configure adds
+    # -mbranch-protection=standard when the compiler takes it. On arm64e that
+    # signs return addresses a second time on top of Apple's pointer
+    # authentication (paciasp + pacibsp) and clang undoes the two in the wrong
+    # order, so the first Tor call dies with EXC_ARM_PAC_FAIL on a device.
+    # arm64e already signs return addresses; arm64 processes run with PAC off.
+    # check_return_signing fails the build if the flag ever comes back.
+    #
     # Neutral --prefix: Tor compiles its DATADIR/CONFDIR into the binary; the
     # app passes every path it uses explicitly, so these only must not leak
     # this machine's directory layout.
@@ -560,6 +569,7 @@ build_tor() {
         --with-openssl-dir="${openssl_dir}" \
         --with-libevent-dir="${libevent_dir}" \
         --with-zlib-dir="${zlib_dir}" \
+        tor_cv_cflags__mbranch_protection_standard=no \
         CC="$CC" AR="$AR" RANLIB="$RANLIB" LD="$LD" \
         CFLAGS="$cflags $cppflags" LDFLAGS="$ldflags" CPPFLAGS="$cppflags"
 
@@ -705,6 +715,27 @@ module TorClientC {
 MAPEOF
 }
 
+# check_return_signing <library>: arm64e code must sign return addresses with
+# the B key only (pacibsp, Apple's ABI). Any A-key signing means
+# -mbranch-protection was applied as well, and that code crashes on devices.
+check_return_signing() {
+    local lib="$1" asm="${BUILD_DIR}/return-signing.txt" a_key b_key
+    xcrun llvm-objdump --arch=arm64e -d --no-show-raw-insn "$lib" \
+        | grep -oE '\b(paciasp|autiasp|retaa|pacibsp)\b' > "$asm" || true
+    b_key="$(grep -c pacibsp "$asm" || true)"
+    a_key="$(grep -vc pacibsp "$asm" || true)"
+    rm -f "$asm"
+    if [ "$b_key" -eq 0 ]; then
+        log_err "no pacibsp in the arm64e slice of $lib: not pointer-authenticated, or not disassembled"
+        exit 1
+    fi
+    if [ "$a_key" -ne 0 ]; then
+        log_err "arm64e slice has $a_key A-key return-signing instructions (-mbranch-protection on top of arm64e); it would crash on devices"
+        exit 1
+    fi
+    log_ok "arm64e return addresses: B key only ($b_key functions)"
+}
+
 create_xcframework() {
     log "Creating XCFramework..."
 
@@ -805,6 +836,7 @@ STUBEOF
         log_err "device slice is not arm64 + arm64e: $(lipo -archs "${XCFRAMEWORK_DIR}/ios-arm64_arm64e/libTorClient.a")"
         exit 1
     fi
+    check_return_signing "${XCFRAMEWORK_DIR}/ios-arm64_arm64e/libTorClient.a"
 
     log_ok "XCFramework created at: $XCFRAMEWORK_DIR"
 }
