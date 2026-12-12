@@ -85,12 +85,21 @@ struct TorControlProtocolTests {
         }
     }
 
-    @Test func acceptsBoundaryLengthLineSplitBetweenCRAndLF() {
+    @Test func acceptsBoundaryLengthLineSplitBetweenCRAndLF() throws {
         let limits = TorControlReplyParser.Limits(maxLineBytes: 6, maxReplyBytes: 8)
         let prefix = Array("250 OK\r".utf8)
-        withKnownIssue("Pending-line length counts the trailing CR before its LF arrives.") {
-            #expect(TorControlReplyParser.parse(prefix[...], limits: limits) == .incomplete)
-        }
+        #expect(TorControlReplyParser.parse(prefix[...], limits: limits) == .incomplete)
+
+        var reader = TorControlReplyReader(limits: limits)
+        reader.append(prefix)
+        #expect(try reader.nextReply() == nil)
+        reader.append([0x0A])
+        let reply = try #require(try reader.nextReply())
+        #expect(reply.message == "OK")
+
+        // One byte over the limit still fails before the LF arrives.
+        let over = Array("250 OKK\r".utf8)
+        #expect(TorControlReplyParser.parse(over[...], limits: limits) == .failure(.lineTooLong(limit: 6)))
     }
 
     @Test func readerKeepsReportingOriginalFailure() {

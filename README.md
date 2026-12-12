@@ -28,9 +28,8 @@ Because we can. We wanted a clean, slim Tor client that we fully control — fro
 
 ## Requirements
 
-- iOS 18.0 or later.
-- Swift tools 6.4 or later, as declared in [`Package.swift`](Package.swift).
-- Verified toolchain: Xcode 27.2 (27B52) with Apple Swift 6.4.2.
+- iOS 18.0+
+- Swift tools 6.4+ (as declared in [`Package.swift`](Package.swift))
 
 ### Build Requirements (only if building from source)
 
@@ -426,63 +425,21 @@ matching half of the fat archive. Apps that build arm64 only are unaffected.
 
 ### Swift Unit Tests
 
-Use Xcode 27.2 with an iPhone 17 simulator running iOS 27.2, the configuration
-used for the verified baseline. In Xcode, open the package, select the
-`TorClient` scheme and the iPhone 17 simulator, then choose **Product → Test**
-(Command-U). From the package root, the equivalent command with coverage
-enabled is:
+The Swift tests run offline on an iOS Simulator (the binary target has no macOS
+slice). From the package root:
 
 ```bash
 xcodebuild test -scheme TorClient \
-  -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' \
-  -enableCodeCoverage YES
+  -destination 'platform=iOS Simulator,name=<any iPhone simulator>'
 ```
 
-Run the Swift tests on iOS Simulator because the binary target has no macOS
-slice. The `TorClientWrapperTests` target contains two Swift Testing suites.
+- `LoggingHygieneTests.swift` scans the wrapper sources for logging patterns
+  and checks that proxy, configuration and command descriptions are redacted.
+- `TorControlProtocolTests.swift` feeds synthetic, in-memory input to the
+  control-protocol reply parser and command builder: parsing, buffering,
+  malformed input, typed errors, byte limits and command validation.
 
-- `LoggingHygieneTests.swift` scans wrapper sources for logging patterns and
-  checks redaction of proxy, configuration, setting, and command descriptions.
-  Its six methods produce eight case executions.
-- `TorControlProtocolTests.swift` uses synthetic, in-memory inputs to exercise
-  reply parsing, buffering, malformed input, typed errors, and command
-  validation. Its 12 methods produce 15 case executions.
-
-The Swift suites run offline. The supply-chain shell tests run separately.
-
-#### Code Coverage
-
-Open the test run's **Coverage** view in Xcode's Report navigator, or read the
-result bundle with `xcrun xccov view --report PATH_TO_RESULT.xcresult`.
-Use the `TorClientWrapper` row to track production Swift line coverage.
-
-- **Production baseline:** 14.49% (225 of 1,553 executable lines) for the
-  `TorClientWrapper` target.
-- **Aggregate baseline:** 16.86% (about 17%) across the wrapper and test
-  targets. The test-target report includes wrapper source files as well as
-  test code.
-
-The original baseline and the regression run report coverage for three
-wrapper source files. Both omit measurements for `TorLog.swift` and the
-vendored C binary. With the protocol regression suite, production coverage
-reached **23.18% (360 of 1,553 executable lines)**. Control-channel I/O and
-the service lifecycle remain outside the Swift suite.
-
-#### Known Issue: Reply Line Limit When CRLF Is Split
-
-Use `maxLineBytes: 6` and `maxReplyBytes: 8` with the UTF-8 bytes of the
-synthetic reply `"250 OK\r\n"`. First parse `"250 OK\r"`, leaving the
-final LF for the next chunk.
-
-- **Observed.** The partial input returns `.failure(.lineTooLong(limit: 6))`.
-  Supplying the entire reply in one chunk succeeds and consumes eight bytes.
-- **Expected.** The partial input returns `.incomplete`. Once the LF arrives,
-  the full reply parses successfully because the six-byte line is within the
-  limit.
-
-The pending-line check counts the trailing CR before the LF arrives. The
-regression test `acceptsBoundaryLengthLineSplitBetweenCRAndLF()` records this
-as an expected failure.
+Control-socket I/O and the service lifecycle are not covered by these suites.
 
 ### Library Contents
 
