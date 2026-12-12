@@ -29,8 +29,7 @@ Because we can. We wanted a clean, slim Tor client that we fully control — fro
 ## Requirements
 
 - iOS 18.0+
-- Swift 6.0+
-- Xcode 16+
+- Swift tools 6.4+ (as declared in [`Package.swift`](Package.swift))
 
 ### Build Requirements (only if building from source)
 
@@ -402,7 +401,12 @@ TorClient/
 │   └── TorClientWrapper/
 │       ├── TorService.swift       # Swift actor wrapping Tor C API
 │       ├── TorControlProtocol.swift # Pure reply parser, command builder, value helpers
-│       └── TorControlChannel.swift  # Bounded, serialized control-socket I/O
+│       ├── TorControlChannel.swift  # Bounded, serialized control-socket I/O
+│       └── TorLog.swift             # Unified logging categories
+├── Tests/
+│   └── TorClientWrapperTests/
+│       ├── LoggingHygieneTests.swift # Logging source checks and redaction tests
+│       └── TorControlProtocolTests.swift # Offline parser and command validation tests
 ├── TorClientC.xcframework.sha256  # SHA-256 of every xcframework file (reproducible build)
 └── TorClientC.xcframework/        # Pre-built static libraries
     ├── ios-arm64_arm64e/          # iOS Device: one fat archive, arm64 + arm64e
@@ -418,6 +422,24 @@ TorClient/
 An app that links TorClient for a device builds both architectures when it enables
 pointer authentication (`ENABLE_POINTER_AUTHENTICATION`); the linker takes the
 matching half of the fat archive. Apps that build arm64 only are unaffected.
+
+### Swift Unit Tests
+
+The Swift tests run offline on an iOS Simulator (the binary target has no macOS
+slice). From the package root:
+
+```bash
+xcodebuild test -scheme TorClient \
+  -destination 'platform=iOS Simulator,name=<any iPhone simulator>'
+```
+
+- `LoggingHygieneTests.swift` scans the wrapper sources for logging patterns
+  and checks that proxy, configuration and command descriptions are redacted.
+- `TorControlProtocolTests.swift` feeds synthetic, in-memory input to the
+  control-protocol reply parser and command builder: parsing, buffering,
+  malformed input, typed errors, byte limits and command validation.
+
+Control-socket I/O and the service lifecycle are not covered by these suites.
 
 ### Library Contents
 

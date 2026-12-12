@@ -133,7 +133,9 @@ public enum TorControlReplyParser {
 
         while true {
             guard let newline = buffer[cursor...].firstIndex(of: lf) else {
-                let pending = buffer.endIndex - cursor
+                // A trailing CR is the first half of the CRLF terminator, not line content.
+                var pending = buffer.endIndex - cursor
+                if pending > 0, buffer[buffer.endIndex - 1] == cr { pending -= 1 }
                 if pending > limits.maxLineBytes { return .failure(.lineTooLong(limit: limits.maxLineBytes)) }
                 if buffer.endIndex - start > limits.maxReplyBytes { return .failure(.replyTooLarge(limit: limits.maxReplyBytes)) }
                 return .incomplete
