@@ -89,6 +89,7 @@ public struct TorConfiguration: Sendable {
         /// directory) and the socket is neither group- nor world-writable.
         case unix(path: String)
 
+        /// The listener address as torrc spells it: `auto`, a port, or `unix:<path>`.
         var torArgument: String {
             switch self {
             case .auto:
@@ -99,7 +100,25 @@ public struct TorConfiguration: Sendable {
                 return "unix:\(path)"
             }
         }
+
+        /// The whole `SocksPort` value: the address followed by `socksPortFlags`, as one
+        /// argv element. A Unix path never contains whitespace
+        /// (`isUsableUnixSocketPath`), so Tor splits the address from the flags correctly.
+        var socksPortArgument: String {
+            ([torArgument] + TorConfiguration.socksPortFlags).joined(separator: " ")
+        }
     }
+
+    /// Flags on every SOCKS listener.
+    ///
+    /// `ExtendedErrors` makes Tor answer a failed onion-service connection with the
+    /// prop304 reply codes X'F0'...X'F7' (descriptor not found, invalid descriptor,
+    /// introduction failed, rendezvous failed, missing or wrong client authorization,
+    /// invalid address, introduction timed out) instead of a generic SOCKS failure, so
+    /// a client can tell the user why an onion site did not open. It is not an isolation
+    /// flag: Tor's parser sets `extended_socks5_codes` and leaves the default isolation
+    /// (IsolateClientAddr, IsolateSOCKSAuth, IsolateSessionGroup, nym epoch) untouched.
+    public static let socksPortFlags = ["ExtendedErrors"]
 
     /// Longest usable AF_UNIX path on Darwin: `sun_path` is 104 bytes including the NUL.
     public static let maxUnixSocketPathLength = 103
@@ -1037,7 +1056,7 @@ public actor TorService {
 
         // Use auto port or fixed port based on configuration
         args.append("--SocksPort")
-        args.append(config.socksPortMode.torArgument)
+        args.append(config.socksPortMode.socksPortArgument)
 
         // Disable TCP control port — we use the in-process control socket instead
         // (set up via tor_main_configuration_setup_control_socket in runTorMain)

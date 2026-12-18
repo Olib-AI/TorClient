@@ -24,6 +24,7 @@ Because we can. We wanted a clean, slim Tor client that we fully control — fro
 - **New Circuit on Demand**: Request new Tor identity (SIGNAL NEWNYM) via in-process control socket
 - **Real Disconnect / Reconnect**: `disconnect()` / `reconnect()` toggle `DisableNetwork` over the control socket - all circuits, connections and the SOCKS listener close; reconnect re-bootstraps in seconds, any number of times
 - **In-Process Restart**: `stop()` lets `tor_run_main()` return and clean up; `start()` can launch it again in the same process (with the patches in `Scripts/patches/`)
+- **Onion-Service Error Codes**: every SOCKS listener is opened with `ExtendedErrors`, so a failed `.onion` connection is answered with Tor's specific reply code (X'F0' descriptor not found ... X'F7' introduction timed out) instead of a generic SOCKS failure. Stream isolation is unchanged
 - **Validated Control Protocol**: replies are parsed per control-spec (status codes, multi-line, data blocks, size limits), commands are built from validated input only (no CR/LF injection)
 
 ## Requirements
@@ -114,7 +115,7 @@ Add to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Olib-AI/TorClient.git", from: "1.3.4")
+    .package(url: "https://github.com/Olib-AI/TorClient.git", from: "1.3.5")
 ]
 ```
 
@@ -231,8 +232,28 @@ let (data, response) = try await session.data(from: url)
 public enum PortMode: Sendable, Equatable {
     case auto              // Let Tor select an available port
     case fixed(UInt16)     // Use a specific port number
+    case unix(path: String) // Unix-domain socket (only this app can connect)
 }
 ```
+
+Every mode is passed to Tor with the `ExtendedErrors` flag (`TorConfiguration.socksPortFlags`),
+for example `--SocksPort "unix:/path/socks.sock ExtendedErrors"`. On a failed onion-service
+connection Tor then replies with one of these SOCKS5 codes (prop304, `socks5_status.h`):
+
+| Code | Meaning |
+|------|---------|
+| `0xF0` | Onion service descriptor not found |
+| `0xF1` | Onion service descriptor invalid |
+| `0xF2` | Introduction failed |
+| `0xF3` | Rendezvous failed |
+| `0xF4` | Missing client authorization |
+| `0xF5` | Wrong client authorization |
+| `0xF6` | Invalid onion address |
+| `0xF7` | Introduction timed out |
+
+A SOCKS client that only checks for `0x00` keeps working; any other code is still a failure.
+The flag is not an isolation flag: the default isolation (`IsolateClientAddr`,
+`IsolateSOCKSAuth`, session group, nym epoch) is unchanged.
 
 **Recommendation**: Use `.auto` to avoid port conflicts with other Tor instances or services.
 
@@ -473,6 +494,8 @@ xcodebuild test -scheme TorClient \
   malformed input, typed errors, byte limits and command validation.
 - `TorControlChannelTimingTests.swift` exercises local socket pairs with
   delayed replies, partial input, async events, successive timeouts and EOF.
+- `TorArgumentsTests.swift` checks the Tor command line: `ExtendedErrors` on every
+  SocksPort mode in a single argument, no isolation flags, and listener readback.
 - `TorConnectionDiagnosticTests.swift` covers synthetic times, error
   categories, snapshot interpretation and the absence of sensitive fields.
 
@@ -512,7 +535,7 @@ The Swift wrapper sets these Tor options automatically:
 
 ```
 --DataDirectory /path/to/tor        # State storage
---SocksPort unix:/path | auto       # Unix socket (StealthOS) or auto port selection
+--SocksPort "unix:/path ExtendedErrors" | "auto ExtendedErrors"  # Unix socket (StealthOS) or auto port; onion error codes
 --ControlPort 0                     # Disable TCP control port (uses in-process socket instead)
 --ClientOnly 1                      # No relay functionality
 --DirCache 0                        # Disable directory cache
