@@ -325,6 +325,36 @@ public func getBootstrapProgress() async -> Int?
 public var statusStream: AsyncStream<TorStatus> { get async }
 ```
 
+### Optional load diagnostics
+
+The host app owns page navigation. Create a fresh `TorConnectionDiagnostic.Load`
+at navigation start and call `madeProgress()` on meaningful progress. While
+the navigation is active, the host can sample `isStalled(after:)` with a
+threshold of its choice. This never cancels a request. The clock includes
+time spent suspended, so discard the sample on backgrounding if that would
+distort the measurement.
+
+On failure, capture the error category and time before querying the local
+controller. Example for a host that already has a load and an error:
+
+```swift
+func diagnose(_ load: TorConnectionDiagnostic.Load, error: any Error) async
+    -> TorConnectionDiagnostic {
+    let when = ContinuousClock.now
+    let failure = TorConnectionDiagnostic.Failure(error)
+    let health = await TorService.shared.diagnosticHealth()
+    return load.report(failure, health: health, at: when)
+}
+```
+
+The result contains only the failure category, local health, elapsed time
+and time since the last progress event. No automatic logs or uploads.
+A request timeout and a failed health probe are separate observations.
+The optional probe uses the existing local GETINFO command. Its two-second
+default applies once dequeued. An available circuit and listener do not
+prove a page was reachable. A state change during the probe can invalidate
+the sample. The wrapper does not automatically observe browser traffic.
+
 ### TorStatus
 
 ```swift
@@ -401,11 +431,14 @@ TorClient/
 │   └── TorClientWrapper/
 │       ├── TorService.swift       # Swift actor wrapping Tor C API
 │       ├── TorControlProtocol.swift # Pure reply parser, command builder, value helpers
+│       ├── TorConnectionDiagnostic.swift # Opt-in load timing and local health
 │       ├── TorControlChannel.swift  # Bounded, serialized control-socket I/O
 │       └── TorLog.swift             # Unified logging categories
 ├── Tests/
 │   └── TorClientWrapperTests/
 │       ├── LoggingHygieneTests.swift # Logging source checks and redaction tests
+│       ├── TorConnectionDiagnosticTests.swift # Timing and error categories
+│       ├── TorControlChannelTimingTests.swift # Local socket-pair tests
 │       └── TorControlProtocolTests.swift # Offline parser and command validation tests
 ├── TorClientC.xcframework.sha256  # SHA-256 of every xcframework file (reproducible build)
 └── TorClientC.xcframework/        # Pre-built static libraries
@@ -438,8 +471,12 @@ xcodebuild test -scheme TorClient \
 - `TorControlProtocolTests.swift` feeds synthetic, in-memory input to the
   control-protocol reply parser and command builder: parsing, buffering,
   malformed input, typed errors, byte limits and command validation.
+- `TorControlChannelTimingTests.swift` exercises local socket pairs with
+  delayed replies, partial input, async events, successive timeouts and EOF.
+- `TorConnectionDiagnosticTests.swift` covers synthetic times, error
+  categories, snapshot interpretation and the absence of sensitive fields.
 
-Control-socket I/O and the service lifecycle are not covered by these suites.
+These suites do not run a Tor daemon, the service lifecycle or a browser.
 
 ### Library Contents
 
