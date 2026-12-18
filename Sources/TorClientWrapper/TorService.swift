@@ -857,6 +857,29 @@ public actor TorService {
         }
     }
 
+    /// Optional local control check. Returns coarse state only, without opening
+    /// a browser connection or exposing listener addresses. The per-command
+    /// timeout starts when dequeued, so callers should keep this off the UI path.
+    public func diagnosticHealth(timeout: Duration = .seconds(2)) async -> TorConnectionDiagnostic.Health {
+        guard _isRunning, let handle = runHandle, !handle.hasExited else { return .stopped }
+        guard status != .stopping else { return .transitioning }
+        guard !networkDisabled else { return .disabled }
+        guard timeout > .zero, !Task.isCancelled else { return .unknown }
+        let generation = networkTransitionGeneration
+        let health: TorConnectionDiagnostic.Health
+        do {
+            health = .init(snapshot: try await networkSnapshot(timeout: timeout))
+        } catch {
+            health = .init(probeError: error)
+        }
+        // This actor can be re-entered while the control channel is waiting.
+        guard generation == networkTransitionGeneration, runHandle === handle,
+              status != .stopping else { return .transitioning }
+        guard _isRunning, !handle.hasExited else { return .stopped }
+        guard !networkDisabled else { return .disabled }
+        return Task.isCancelled ? .unknown : health
+    }
+
     /// One GETINFO round trip describing Tor's network state.
     public func networkSnapshot(timeout: Duration = .seconds(10)) async throws -> TorNetworkSnapshot {
         let reply = try await sendControlCommand(
