@@ -376,6 +376,10 @@ default applies once dequeued. An available circuit and listener do not
 prove a page was reachable. A state change during the probe can invalidate
 the sample. The wrapper does not automatically observe browser traffic.
 
+For host-side HTTP status and redirect tests, see the standalone
+[ResponseCheck example](Examples/ResponseCheck/README.md). It uses loopback
+fixtures and adds no dependencies to the wrapper.
+
 ### TorStatus
 
 ```swift
